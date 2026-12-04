@@ -4,8 +4,9 @@ updates:
   - package-ecosystem: bun
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      # Use GitHub's Check for updates action when you want an on-demand run.
+      # Dependabot requires a schedule, so yearly is the minimum automatic fallback.
+      interval: yearly
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10

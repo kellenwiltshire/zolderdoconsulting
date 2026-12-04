@@ -4,8 +4,8 @@ updates:
   - package-ecosystem: bun
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      # Use GitHub's manual Check for updates action; yearly is the minimum supported schedule.
+      interval: yearly
     cooldown:
       default-days: 7
     open-pull-requests-limit: 10

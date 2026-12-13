@@ -15,35 +15,36 @@ type FormInformation = {
 	address: string
 }
 
-const FORM_KEY = 'lmD5Zp'
-const FORM_URL = 'https://form-mailer.kellenwiltshire.com/api/'
+const formEndpoint = process.env.NEXT_PUBLIC_SISH_FORM_ENDPOINT
+const siteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY
 
 function ContactForm() {
 	const [formStateCompleted, setFormStateCompleted] = useState(false)
 	const [buttonDisabled, setButtonDisabled] = useState(false)
-	const [formStatus, setFormStatus] = useState('loading')
+	const [formStatus, setFormStatus] = useState(
+		formEndpoint && siteKey ? 'loading' : 'error',
+	)
 
 	useEffect(() => {
+		if (!formEndpoint || !siteKey) return
+
 		const formHealthCheck = async () => {
-			fetch(`${FORM_URL}health`)
-				.then((res) => {
-					if (res.ok) {
-						setFormStatus('ready')
-					} else {
-						throw new Error(`Error loading form handler: ${res.status}`)
-					}
-				})
-				.catch((err) => {
-					console.error(err)
-					setFormStatus('error')
-				})
+			try {
+				const healthUrl = new URL('../health', formEndpoint.replace(/\/$/, ''))
+				const response = await fetch(healthUrl)
+				setFormStatus(response.ok ? 'ready' : 'error')
+			} catch {
+				setFormStatus('error')
+			}
 		}
-		formHealthCheck()
+		void formHealthCheck()
 	}, [])
 
-	const { executeRecaptcha } = useReCaptcha()
+	const { executeRecaptcha, loaded, error: captchaError } = useReCaptcha()
 
 	const handleSubmitForm = async (form: FormData) => {
+		if (!formEndpoint || !loaded || captchaError) return
+
 		setButtonDisabled(true)
 
 		const formData: FormInformation = Object.fromEntries(
@@ -55,7 +56,7 @@ function ContactForm() {
 		try {
 			const token = await executeRecaptcha('form_submission')
 
-			const res = await fetch(`${FORM_URL}forms/${FORM_KEY}`, {
+			const res = await fetch(formEndpoint, {
 				method: 'POST',
 				headers: {
 					'Content-Type': 'application/json',
@@ -121,13 +122,13 @@ function ContactForm() {
 									Thank you for contacting, I will reach out to you shortly!
 								</p>
 							</div>
-						) : formStatus === 'loading' ? (
-							<div className='my-10 flex h-[600px] w-full justify-center'>
-								<p>Loading contact form...</p>
-							</div>
-						) : formStatus === 'error' ? (
+						) : formStatus === 'error' || captchaError ? (
 							<div className='my-10 flex h-[600px] w-full justify-center'>
 								<p>Error loading contact form, please try again later.</p>
+							</div>
+						) : formStatus === 'loading' || !loaded ? (
+							<div className='my-10 flex h-[600px] w-full justify-center'>
+								<p>Loading contact form...</p>
 							</div>
 						) : (
 							<form action={handleSubmitForm} className='mt-16'>

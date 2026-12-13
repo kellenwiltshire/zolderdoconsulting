@@ -10,7 +10,7 @@ export default function Home() {
 	return (
 		<ReCaptchaProvider
 			useEnterprise
-			reCaptchaKey='6Ld0rXstAAAAAF7AC78t9fF61-_uKgCeMkcIRfyd'
+			reCaptchaKey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
 		>
 			<Header />
 			<Services />
